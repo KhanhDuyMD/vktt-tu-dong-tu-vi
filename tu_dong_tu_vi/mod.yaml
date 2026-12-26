@@ -1,0 +1,11 @@
+id: tu_dong_tu_vi
+name: Tự Động Tu Vi
+version: 1.0.0
+api_version: 1
+author: Cá nhân
+devices: [desktop]
+description: |
+  Khi bật, tự chọn phương án cho nhiều tu vi nhất trong sự kiện đang mở.
+  Bỏ qua phương án có trận đánh, cảnh báo, mất đồ, tâm ma hoặc bị thương.
+  Không tự đi tìm sự kiện. Chỉ chạy với giao diện tiếng Việt.
+script: main.js
