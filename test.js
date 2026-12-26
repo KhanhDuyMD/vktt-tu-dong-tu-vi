@@ -32,6 +32,21 @@ for (const flag of [{ available: false }, { risk: {} }, { canhBao: 'x' }, { xacN
   assert.equal(run([flag], [preview('70')]), undefined, JSON.stringify(flag));
 }
 assert.equal(run([{}], [preview('0')]), undefined, 'không có tu vi');
+// ba chế độ ưu tiên
+const p = (tuVi, stone, items = []) => ({
+  branches: { common: items.map((x) => ({ add_item: x })), success: [], partial: [], failure: [] },
+  summary: { common: [tuVi && `Tu vi +${tuVi}`, stone && `Linh thạch +${stone}`].filter(Boolean), success: [], partial: [], failure: [] },
+});
+const three = [p('70', 0), p(0, '1.200'), p(0, 0, ['item.a', { id: 'item.b', so: 2 }])];
+const by = (mode, previews) =>
+  pick({ choices: previews.map((_, index) => ({ index, available: true, text: 't' })) }, (i) => previews[i], mode);
+assert.equal(by('tu_vi', three), 0);
+assert.equal(by('linh_thach', three), 1);
+assert.equal(by('vat_pham', three), 2);
+// ưu tiên chứ không lọc: không có thứ đang ưu tiên thì lấy lợi ích khác
+assert.equal(by('vat_pham', [p(0, '50'), p('5', 0)]), 1);
+assert.equal(by('linh_thach', [p('5', '10'), p('70', '10')]), 1, 'hòa linh thạch thì xét tu vi');
+
 assert.equal(pick({ waiting: 'combat', choices: [] }, () => undefined), undefined);
 assert.equal(pick(undefined, () => undefined), undefined);
 console.log('OK');
