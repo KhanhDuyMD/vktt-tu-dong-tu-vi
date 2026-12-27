@@ -112,6 +112,14 @@ assert.equal(worthy({ kind: 'su_kien', choices: [{ xac_nhan: 'x', effects: [{ tu
 assert.equal(worthy(enc([{ linh_thach: { bac: -15 } }, { tu_vi: 2 }])), true);
 assert.equal(worthy(enc([{ linh_thach: { bac: -15 } }, { add_item: 'item.a' }])), false);
 assert.equal(worthy(undefined), false);
+// chuỗi truyện (Miếu không thần): không cho gì ngay nhưng vẫn làm, xếp sau mọi lợi ích khác
+assert.equal(worthy(enc([{ time: 0.005 }, { start_chain: 'chain.x' }])), true);
+const story = {
+  branches: { common: [{ start_chain: 'chain.x' }], success: [], partial: [], failure: [] },
+  summary: { common: [], success: [], partial: [], failure: [] },
+};
+assert.equal(by('tu_vi', [p(0, 0), story]), 1);
+assert.equal(by('tu_vi', [story, p('1', 0)]), 1, 'có tu vi thì lấy tu vi');
 
 const nodes = {
   a: { slot: 'a', encounter: 'ok', hetHanNam: 110 }, // đi 2 năm, còn 10

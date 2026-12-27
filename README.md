@@ -25,6 +25,8 @@ Hết sự kiện trên bản đồ, mod ghé lần lượt các thành, trấn,
 
 ## Quy tắc
 
+- Lựa chọn mở hoặc đi tiếp một chuỗi truyện được nhận khi không có lợi ích nào khác.
+
 - Trận ẩn sau một lần tung xúc xắc mà game không cảnh báo vẫn được chọn. Khi trận mở ra, mod chỉ đánh nếu game dự kiến thắng.
 
 - Lựa chọn tốn linh thạch chỉ được chọn khi cho nhiều tu vi hơn mọi lựa chọn không tốn. Chế độ ưu tiên linh thạch không bao giờ trả.

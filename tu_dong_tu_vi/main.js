@@ -2,7 +2,7 @@
 (() => {
   // Xét hiệu ứng gốc, chỉ nhận loại chắc chắn vô hại hoặc có lợi. Loại lạ coi là có hại.
   const HARMLESS = new Set(['if', 'log', 'say', 'flag', 'unflag', 'lore', 'time', 'ghi_nam', 'ngay_bi_canh',
-    'add_item', 'linh_ngo', 'phuc_phan', 'goto_scene', 'advance_chain', 'npc_gap', 'chi_diem_xong', 'roi_quy']);
+    'add_item', 'linh_ngo', 'phuc_phan', 'goto_scene', 'advance_chain', 'start_chain', 'npc_gap', 'chi_diem_xong', 'roi_quy']);
   // Loại chỉ vô hại khi là số dương
   const GAIN_ONLY = new Set(['tu_vi', 'linh_thach', 'dao_tam', 'khi_van', 'heal', 'stat', 'npc_relation', 'y_canh', 'co_duyen_binh_canh',
     'danh_vong', 'kinh_nghiem_nghe', 'cong_hien']);
@@ -35,11 +35,14 @@
     }, 0);
   const itemCount = (effects) => effects.reduce((sum, e) => sum + (e.add_item ? e.add_item.so ?? 1 : 0), 0);
 
+  // Chuỗi truyện: chưa cho gì ngay nhưng mở việc tiếp theo
+  const storyCount = (effects) => effects.filter((e) => e.start_chain || e.advance_chain).length;
+
   // Thứ tự xét khi ưu tiên từng loại: hòa loại đầu thì xét loại sau
   const ORDER = {
-    tu_vi: ['tu_vi', 'linh_thach', 'vat_pham'],
-    linh_thach: ['linh_thach', 'tu_vi', 'vat_pham'],
-    vat_pham: ['vat_pham', 'tu_vi', 'linh_thach'],
+    tu_vi: ['tu_vi', 'linh_thach', 'vat_pham', 'truyen'],
+    linh_thach: ['linh_thach', 'tu_vi', 'vat_pham', 'truyen'],
+    vat_pham: ['vat_pham', 'tu_vi', 'linh_thach', 'truyen'],
   };
 
   /** Lợi ích kỳ vọng của một lựa chọn, undefined = không an toàn. */
@@ -54,6 +57,7 @@
       tu_vi: expected(p.summary, amount('Tu vi')),
       linh_thach: expected(p.summary, amount('Linh thạch')),
       vat_pham: expected(p.branches, itemCount) + (fight ? 1 : 0), // đánh thắng thường rơi đồ
+      truyen: expected(p.branches, storyCount),
       paid: bad.length > 0,
     };
   }
@@ -72,7 +76,7 @@
     // Trả linh thạch chỉ khi được nhiều tu vi hơn mọi lựa chọn không tốn, và không đang ưu tiên linh thạch
     const freeTuVi = Math.max(0, ...options.filter((o) => !o.paid).map((o) => o.tu_vi));
     let best;
-    let bestScore = [0, 0, 0];
+    let bestScore = [0, 0, 0, 0];
     for (const o of options) {
       if (o.paid && (mode === 'linh_thach' || o.tu_vi <= freeTuVi)) continue;
       const score = ORDER[mode].map((k) => o[k]);
@@ -109,7 +113,7 @@
       const fight = effects.some((e) => e.combat);
       const bad = risks(effects, fight);
       if (bad.length) return !c.xac_nhan && !c.ton && bad.every((k) => k === 'linh_thach') && effects.some((e) => e.tu_vi > 0);
-      return !c.xac_nhan && !c.ton && effects.some((e) => e.combat || e.tu_vi || e.linh_thach || e.add_item);
+      return !c.xac_nhan && !c.ton && effects.some((e) => e.combat || e.tu_vi || e.linh_thach || e.add_item || e.start_chain || e.advance_chain);
     });
   }
 
@@ -198,6 +202,8 @@
       button.onclick = () => {
         on = !on;
         steps = 0;
+        idle = 0; // bật lại sau khi tự tắt thì đếm và xét lại từ đầu
+        done.clear();
         say(on ? 'Chờ sự kiện' : 'Đang tắt');
         schedule();
       };
