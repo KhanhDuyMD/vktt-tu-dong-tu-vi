@@ -19,11 +19,14 @@ Mod chọn theo loại được ưu tiên trước. Nếu bằng nhau hoặc kh�
 
 Ô này mặc định tắt và không được lưu. Khi bật, mod đi tới sự kiện gần nhất có thời gian đi ngắn hơn thời hạn còn lại. Mod bỏ qua giao chiến và sự kiện không có phương án vừa an toàn vừa có lợi. Mỗi sự kiện chỉ thử một lần.
 
+Hết sự kiện trên bản đồ, mod ghé lần lượt các thành, trấn, kinh đô gần nhất và làm những việc vừa an toàn vừa có lợi trong nhóm Chuyện lớn, Thời thế và Trước mắt. Nhóm Thường nhật được bỏ qua. Mod tự tắt sau 30 nơi liền không có việc.
+
 Đi đường làm tốn thọ nguyên và có thể bị chặn đánh. Gặp trận đánh, mod dừng chờ người chơi.
 
 ## Quy tắc
 
-- Bỏ qua phương án có trận đánh, cảnh báo, mất vật phẩm, tâm ma hoặc bị thương.
+- Trận game đánh giá là dễ thắng hoặc thắng nhưng mang thương thì vẫn đánh. Trận khó thắng, tử địa hoặc không dò ra bị bỏ qua.
+- Bỏ qua phương án có cảnh báo, mất vật phẩm, tâm ma hoặc bị thương ngoài giao chiến.
 - Loại hiệu ứng lạ được coi là có hại.
 - Dừng khi tu vi đầy (chỉ ở chế độ ưu tiên tu vi) hoặc sự kiện lặp quá 30 lần.
 

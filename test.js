@@ -58,6 +58,20 @@ for (const extra of [{ danh_vong: { nuoc: 2 } }, { kinh_nghiem_nghe: { tran_phap
 assert.equal(by('tu_vi', [p('14', 0), gainPlus({ danh_vong: { nuoc: -2 } })]), 0);
 assert.equal(by('tu_vi', [p('14', 0), gainPlus({ cong_hien: -20 })]), 0);
 
+// đánh khi game báo dễ thắng hoặc thắng mà mang thương
+const fight = {
+  branches: { common: [{ combat: '{x}', ten: 'a', uu_the: 'ta' }, { injury: 1 }, { tam_ma: 3, if: 'lost' }], success: [], partial: [], failure: [] },
+  summary: { common: [], success: [], partial: [], failure: [] },
+};
+const fightPick = (level, extra = {}) =>
+  pick({ choices: [{ index: 0, available: true, text: 't', risk: level && { level }, ...extra }] }, () => fight);
+assert.equal(fightPick('an_toan'), 0);
+assert.equal(fightPick('ngang_suc'), 0);
+for (const level of ['hiem', 'tu_dia', 'unknown', undefined]) assert.equal(fightPick(level), undefined, `${level}`);
+assert.equal(fightPick('an_toan', { canhBao: 'x' }), undefined);
+const sure = p('14', 0);
+assert.equal(pick({ choices: [{ index: 0, available: true, text: 'a', risk: { level: 'an_toan' } }, { index: 1, available: true, text: 'b' }] }, (i) => [fight, sure][i]), 1, 'có tu vi chắc chắn thì khỏi đánh');
+
 // dò sự kiện trên bản đồ
 const { worthy, targets } = window.tuTienMods[0];
 const enc = (effects, extra = {}) => ({ kind: 'su_kien', choices: [{ text: 't', effects }], ...extra });
@@ -65,7 +79,8 @@ assert.equal(worthy(enc([{ tu_vi: 0.3 }])), true);
 assert.equal(worthy(enc([{ add_item: 'item.a' }])), true);
 assert.equal(worthy(enc([{ log: 'x' }])), false, 'không lợi gì');
 assert.equal(worthy(enc([{ tu_vi: 0.3 }, { injury: 1 }])), false);
-assert.equal(worthy(enc([{ tu_vi: 0.3 }], { kind: 'chien_dau' })), false);
+assert.equal(worthy(enc([{ combat: '{x}', ten: 'a' }, { injury: 1, if: 'lost' }], { kind: 'chien_dau' })), true, 'trận đánh: mở ra rồi xét mức hiểm');
+assert.equal(worthy(enc([{ combat: '{x}' }, { tam_ma: 2 }])), false);
 assert.equal(worthy({ kind: 'su_kien', choices: [{ check: {}, success: [{ tu_vi: 1 }], failure: [{ injury: 1 }] }] }), false);
 assert.equal(worthy({ kind: 'su_kien', choices: [{ xac_nhan: 'x', effects: [{ tu_vi: 1 }] }] }), false);
 assert.equal(worthy(undefined), false);
@@ -82,6 +97,20 @@ const years = { a: 2, b: 3, c: 1, d: 1, f: 2 };
 const find = (done) => targets(nodes, 100, (slot) => years[slot], (id) => id === 'ok', new Set(done)).map((t) => t.slot);
 assert.deepEqual(find([]), ['c', 'a'], 'gần nhất trước, bỏ chỗ không kịp');
 assert.deepEqual(find(['c|ok']), ['a']);
+
+// hết sự kiện trên bản đồ thì ghé thành, trấn
+const { towns, chore } = window.tuTienMods[0];
+const slots = [{ id: 'xa' }, { id: 'gan' }, { id: 'rung' }, { id: 'daghe' }];
+const loai = { xa: 'thanh', gan: 'tran', rung: 'rung', daghe: 'kinh_do' };
+const dist = { xa: 3, gan: 1, rung: 0, daghe: 2 };
+assert.deepEqual(towns(slots, (s) => loai[s.id], (id) => dist[id], new Set(['town|daghe'])), ['gan', 'xa']);
+
+// Thường nhật (tien_ich) bỏ qua: chỉ làm Chuyện lớn, Thời thế, Trước mắt
+const acts = [{ id: 'bad', loai: 'su_kien' }, { id: 'ok', loai: 'su_kien', lockedReason: 'khóa' }, { id: 'ok1', loai: 'tien_ich' }, { id: 'ok2', loai: 'the_cuc' }];
+const isOk = (id) => id.startsWith('ok');
+assert.equal(chore({ slot: 's', hoatDong: acts }, isOk, new Set()).id, 'ok2');
+assert.equal(chore({ slot: 's', hoatDong: acts }, isOk, new Set(['s|ok2'])), undefined);
+assert.equal(chore(undefined, isOk, new Set()), undefined);
 
 assert.equal(pick({ waiting: 'combat', choices: [] }, () => undefined), undefined);
 assert.equal(pick(undefined, () => undefined), undefined);

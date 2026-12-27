@@ -1,4 +1,4 @@
-// Tự chọn phương án lợi nhất theo ưu tiên (tu vi / linh thạch / vật phẩm) trong sự kiện đang mở. Bật "Tự tìm sự kiện" thì mod tự đi tới sự kiện kịp hạn.
+// Tự chọn phương án lợi nhất theo ưu tiên (tu vi / linh thạch / vật phẩm) trong sự kiện đang mở. Bật "Tự tìm sự kiện" thì mod tự đi tới sự kiện kịp hạn, hết thì ghé thành trấn.
 (() => {
   // Xét hiệu ứng gốc, chỉ nhận loại chắc chắn vô hại hoặc có lợi. Loại lạ coi là có hại.
   const HARMLESS = new Set(['if', 'log', 'say', 'flag', 'unflag', 'lore', 'time', 'ghi_nam', 'ngay_bi_canh',
@@ -10,7 +10,12 @@
     typeof v === 'number' ? v > 0 : v && typeof v === 'object' ? Object.values(v).every((x) => typeof x !== 'number' || x > 0) : false;
   const unsafeKeys = (effect) =>
     Object.entries(effect).filter(([k, v]) => !HARMLESS.has(k) && !(GAIN_ONLY.has(k) && positive(v))).map(([k]) => k);
-  const safe = (effect) => !unsafeKeys(effect).length;
+  // Game đánh giá trận phía sau lựa chọn: an_toan = dễ thắng, ngang_suc = thắng nhưng mang thương
+  const WINNABLE = new Set(['an_toan', 'ngang_suc']);
+  const COMBAT = new Set(['combat', 'injury', 'ten', 'uu_the', 'xu_tri', 'kem', 'muc', 'co_luat', 'dong_minh', 'self_defense']);
+  /** Phần hiệu ứng khiến lựa chọn bị loại. Trận thắng được thì bỏ qua chuyện đánh, bị thương và hậu quả khi thua. */
+  const risks = (effects, fight) =>
+    effects.filter((e) => !(fight && e.if === 'lost')).flatMap(unsafeKeys).filter((k) => !(fight && COMBAT.has(k)));
 
   // Tu vi, linh thạch lấy từ dòng tóm tắt "Tu vi +1.070,5"; vật phẩm đếm từ hiệu ứng add_item.
   // shortcut: chỉ đọc tiếng Việt, ngôn ngữ khác thì chỉ còn đếm được vật phẩm. Thêm mẫu chữ khi cần.
@@ -29,8 +34,8 @@
   };
 
   /** Lợi ích kỳ vọng của một lựa chọn, undefined = không an toàn. */
-  function gains(p) {
-    if (!Object.values(p.branches).flat().every(safe)) return undefined;
+  function gains(p, fight) {
+    if (risks(Object.values(p.branches).flat(), fight).length) return undefined;
     const c = p.check;
     const expected = (source, count) =>
       count(source.common) +
@@ -38,7 +43,7 @@
     return {
       tu_vi: expected(p.summary, amount('Tu vi')),
       linh_thach: expected(p.summary, amount('Linh thạch')),
-      vat_pham: expected(p.branches, itemCount),
+      vat_pham: expected(p.branches, itemCount) + (fight ? 1 : 0), // đánh thắng thường rơi đồ
     };
   }
 
@@ -48,9 +53,10 @@
     let best;
     let bestScore = [0, 0, 0];
     for (const c of view.choices) {
-      if (!c.available || c.risk || c.canhBao || c.xacNhan || c.phucHet) continue;
+      const fight = WINNABLE.has(c.risk?.level);
+      if (!c.available || (c.risk && !fight) || c.canhBao || c.xacNhan || c.phucHet) continue;
       const p = preview(c.index);
-      const g = p && gains(p);
+      const g = p && gains(p, fight);
       if (!g) continue;
       const score = ORDER[mode].map((k) => g[k]);
       const i = score.findIndex((v, j) => v !== bestScore[j]);
@@ -61,26 +67,30 @@
 
   const LABELS = { combat: 'giao chiến', injury: 'bị thương', tam_ma: 'tâm ma', linh_thach: 'tốn linh thạch', tho_nguyen: 'mất thọ nguyên',
     cong_hien: 'trừ cống hiến', danh_vong: 'trừ danh vọng', npc_relation: 'mất hảo cảm' };
-  // phần phụ đi kèm combat, không cần nhắc lại
-  const COMBAT_EXTRA = new Set(['ten', 'uu_the', 'xu_tri', 'kem', 'muc', 'co_luat', 'dong_minh', 'self_defense']);
 
   /** Các lựa chọn bị loại và lý do, để người chơi thấy vì sao mod không bấm. */
   function skipped(view, preview) {
     return view.choices.flatMap((c) => {
       if (!c.available) return [];
-      const why = c.risk || c.canhBao || c.xacNhan || c.phucHet
-        ? ['game cảnh báo']
-        : [...new Set(Object.values(preview(c.index)?.branches ?? {}).flat().flatMap(unsafeKeys))].filter((k) => !COMBAT_EXTRA.has(k)).map((k) => LABELS[k] ?? k);
+      const fight = WINNABLE.has(c.risk?.level);
+      const why = c.risk && !fight
+        ? ['trận khó thắng']
+        : c.canhBao || c.xacNhan || c.phucHet
+          ? ['game cảnh báo']
+          : [...new Set(risks(Object.values(preview(c.index)?.branches ?? {}).flat(), fight))]
+              .filter((k) => k === 'combat' || !COMBAT.has(k) || k === 'injury')
+              .map((k) => LABELS[k] ?? k);
       return why.length ? [`Bỏ qua: ${c.text} (${why.join(', ')})`] : [];
     });
   }
 
-  /** Đáng đi tới: không phải giao chiến và có lựa chọn vừa an toàn vừa có lợi (xét nội dung gốc; mở ra rồi còn lọc lại). */
+  /** Đáng đi tới: có lựa chọn có lợi hoặc đánh được (xét nội dung gốc; mở ra rồi còn lọc theo mức hiểm của trận). */
   function worthy(encounter) {
-    if (!encounter || encounter.kind === 'chien_dau') return false;
+    if (!encounter) return false;
     return (encounter.choices ?? []).some((c) => {
       const effects = [c.effects, c.success, c.partial, c.failure].flatMap((list) => list ?? []);
-      return !c.xac_nhan && !c.ton && effects.every(safe) && effects.some((e) => e.tu_vi || e.linh_thach || e.add_item);
+      const fight = effects.some((e) => e.combat);
+      return !c.xac_nhan && !c.ton && !risks(effects, fight).length && effects.some((e) => e.combat || e.tu_vi || e.linh_thach || e.add_item);
     });
   }
 
@@ -93,11 +103,29 @@
       .sort((a, b) => a.years - b.years);
   }
 
+  const TOWNS = new Set(['kinh_do', 'thanh', 'tran']);
+
+  /** Thành, trấn chưa ghé, gần nhất trước. Việc ở đó không hiện trên bản đồ, phải tới nơi mới thấy. */
+  function towns(slots, loaiOf, travelYears, done) {
+    return slots
+      .filter((s) => TOWNS.has(loaiOf(s)) && !done.has(`town|${s.id}`))
+      .map((s) => [travelYears(s.id), s.id])
+      .sort((a, b) => a[0] - b[0])
+      .map(([, id]) => id);
+  }
+
+  /** Việc đáng làm tại nơi đang đứng: nhóm Chuyện lớn, Thời thế, Trước mắt; không đụng Thường nhật (tien_ich). */
+  function chore(place, isWorthy, done) {
+    return place?.hoatDong.find((a) => a.loai !== 'tien_ich' && !a.lockedReason && !done.has(`${place.slot}|${a.id}`) && isWorthy(a.id));
+  }
+
   (window.tuTienMods ??= []).push({
     id: 'tu_dong_tu_vi',
     pick,
     worthy,
     targets,
+    towns,
+    chore,
     ready(tt, mod) {
       const MAX_STEPS = 30; // chặn vòng lặp ở sự kiện chọn lại được mãi
       let on = false;
@@ -105,9 +133,12 @@
       let last = '';
       let steps = 0;
       let chose;
+      let mayFight = false; // chỉ tự đánh trận do chính mod vừa chọn và game báo đánh được
       let hunt = false; // không lưu: tự đi làm tốn thọ nguyên, mỗi lần mở game phải bật lại
       let target;
       const done = new Set();
+      const MAX_IDLE = 30; // ghé từng này thành trấn liền mà không có việc thì dừng, đỡ tốn thọ nguyên
+      let idle = 0;
       const KEY = 'mod:tu_dong_tu_vi:uu';
       let mode = 'tu_vi';
       try {
@@ -162,31 +193,57 @@
         hunt = huntBox.checked;
         target = undefined;
         done.clear();
+        idle = 0;
         schedule();
       };
       say('Đang tắt');
 
-      /** Chưa có sự kiện nào mở: đi tới sự kiện kịp hạn gần nhất rồi mở nó. */
+      /** Chưa có sự kiện nào mở: làm việc tại chỗ, rồi tới sự kiện kịp hạn gần nhất, rồi mới tới thành trấn. */
       function seek() {
         const g = tt.game;
         const place = g.noiView();
+        const ctx = g.readCtx();
+        const run = tt.state().run;
+        const isWorthy = (id) => worthy(ctx.content.encounters.get(id));
+        const open = (id, ten) => {
+          idle = 0;
+          say('Làm việc: ' + ten);
+          g.chooseActivity(id);
+          schedule();
+        };
         if (target && place?.slot === target.slot) {
           const { encounter } = target;
           target = undefined;
-          if (place.hoatDong.some((a) => a.id === encounter && !a.lockedReason)) g.chooseActivity(encounter);
-          return schedule();
+          const act = place.hoatDong.find((a) => a.id === encounter && !a.lockedReason);
+          if (act) return open(act.id, act.ten);
         }
-        const content = g.readCtx().content;
-        const run = tt.state().run;
-        const next = targets(run.nodes, run.nam, (slot) => g.travelYears(slot), (id) => worthy(content.encounters.get(id)), done)
-          .find((n) => n.slot !== run.viTri ? !g.travelBlockReason(n.slot) : true);
-        if (!next) return say('Không còn sự kiện nào đáng đi mà kịp hạn');
-        done.add(`${next.slot}|${next.encounter}`); // mỗi sự kiện chỉ thử một lần
-        target = next;
-        say('Đang đi tới: ' + content.encounters.get(next.encounter).ten);
-        if (place) g.leavePlace();
-        g.enterNode(next.slot);
-        schedule();
+        const job = chore(place, isWorthy, done);
+        if (job) {
+          done.add(`${place.slot}|${job.id}`); // mỗi việc ở mỗi nơi chỉ thử một lần
+          return open(job.id, job.ten);
+        }
+        const goTo = (slot, text) => {
+          say(text);
+          mayFight = false;
+          if (place) g.leavePlace();
+          g.enterNode(slot);
+          schedule();
+        };
+        const reachable = (slot) => slot === run.viTri || !g.travelBlockReason(slot);
+        const event = targets(run.nodes, run.nam, (slot) => g.travelYears(slot), isWorthy, done).find((n) => reachable(n.slot));
+        if (event) {
+          done.add(`${event.slot}|${event.encounter}`);
+          target = event;
+          idle = 0;
+          return goTo(event.slot, 'Đang đi tới: ' + ctx.content.encounters.get(event.encounter).ten);
+        }
+        const dd = (s) => ctx.world.diaDanhById.get?.(s.dia_danh) ?? ctx.world.diaDanhById[s.dia_danh];
+        const town = towns(ctx.world.slots, (s) => dd(s)?.loai, (slot) => g.travelYears(slot), done).find(reachable);
+        if (!town || idle >= MAX_IDLE) return stop('Không tìm thấy việc nào đáng làm, mod tự tắt');
+        idle++;
+        done.add(`town|${town}`);
+        const name = dd(ctx.world.slots.find((s) => s.id === town)).ten;
+        goTo(town, 'Đang ghé: ' + name);
       }
 
       function step() {
@@ -195,6 +252,18 @@
         const nv = tt.state().run?.nhanVat;
         const view = tt.game.encounterView();
         if (!nv) return say('Chờ sự kiện');
+        // Trận theo lượt: bật "Tự chiến đấu" của game, đánh xong thì đóng màn kết trận
+        const battle = tt.state().run.tran;
+        if (battle) {
+          if (battle.ketThuc) tt.game.xongTran();
+          else if (!mayFight) return say('Gặp trận ngoài dự tính, chờ người chơi');
+          else {
+            document.querySelector('button[aria-label="Bật tự chiến đấu"][aria-pressed="false"]')?.click();
+            if (!battle.daGiaoChien) [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Giao chiến')?.click();
+          }
+          say('Đang giao chiến');
+          return schedule();
+        }
         const can = tt.core['kernel/realms']?.tuViCan(nv.canhGioi, nv.tieuCanhGioi);
         if (mode === 'tu_vi' && can && nv.tuVi >= can) return stop('Tu vi đã đầy, mod tự tắt');
         if (!view) return hunt ? seek() : say('Chờ sự kiện');
@@ -212,6 +281,7 @@
         if (index === undefined) return say(['Không có phương án an toàn, chờ người chơi', ...why].join('\n'));
         if (++steps > MAX_STEPS) return stop('Sự kiện lặp quá nhiều, mod tự tắt');
         chose = view.id;
+        mayFight = WINNABLE.has(view.choices.find((c) => c.index === index).risk?.level);
         say(['Đã chọn: ' + view.choices.find((c) => c.index === index).text, ...why].join('\n'));
         mod.log(view.id, 'chọn', index);
         tt.game.choose(index);
