@@ -25,6 +25,9 @@ Hết sự kiện trên bản đồ, mod ghé lần lượt các thành, trấn,
 
 ## Quy tắc
 
+- Sự kiện không cho tu vi, linh thạch hay vật phẩm vẫn được làm nếu có lợi ích khác, ví dụ khí vận. Mod trả tối đa 100 linh thạch cho loại lợi ích này.
+- Khi đang tự tìm sự kiện mà không phương án nào có lợi, mod chọn phương án không gây hại. Cửa hàng được bỏ qua.
+
 - Lựa chọn mở hoặc đi tiếp một chuỗi truyện được nhận khi không có lợi ích nào khác.
 
 - Trận ẩn sau một lần tung xúc xắc mà game không cảnh báo vẫn được chọn. Khi trận mở ra, mod chỉ đánh nếu game dự kiến thắng.

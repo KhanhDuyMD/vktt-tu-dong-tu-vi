@@ -98,6 +98,26 @@ const refuse = p(0, 0);
 assert.equal(by('tu_vi', [witness(), refuse]), 0);
 assert.equal(by('tu_vi', [witness([{ injury: 1 }]), refuse]), undefined, 'nhánh không đánh mà bị thương thì vẫn bỏ');
 
+// Miếu thần làng: chọn phương án không gây hại, tốn chút linh thạch lấy khí vận cũng được
+const temple = (fee) => [
+  {
+    branches: { common: [{ linh_thach: -fee }, { phuc_phan: {} }, { stat: { khi_van: 1 }, if: {} }], success: [], partial: [], failure: [] },
+    summary: { common: [`Linh thạch −${fee}`], success: [], partial: [], failure: [] },
+  },
+  {
+    branches: { common: [{ linh_thach: { bac: 1 } }, { danh_vong: { kim_cuong: 3, toc_xa: -3 } }, { plant_seed: {} }], success: [], partial: [], failure: [] },
+    summary: { common: ['Linh thạch +1.000'], success: [], partial: [], failure: [] },
+  },
+  p(0, 0),
+];
+const at = (previews, leave) =>
+  pick({ choices: previews.map((_, index) => ({ index, available: true, text: 't' })) }, (i) => previews[i], 'tu_vi', leave);
+assert.equal(at(temple(3), true), 0);
+assert.equal(at(temple(3), false), 0);
+assert.equal(at(temple(500), true), 2, 'phí cao thì đi qua');
+assert.equal(at(temple(500), false), undefined, 'không tự đi tìm thì để người chơi quyết');
+assert.equal(at([temple(3)[1]], true), undefined, 'chỉ có phương án gây hại thì không bấm');
+
 // dò sự kiện trên bản đồ
 const { targets } = window.tuTienMods[0];
 const enc = (effects, extra = {}) => ({ kind: 'su_kien', choices: [{ text: 't', effects }], ...extra });
@@ -111,6 +131,7 @@ assert.equal(worthy({ kind: 'su_kien', choices: [{ check: {}, success: [{ tu_vi:
 assert.equal(worthy({ kind: 'su_kien', choices: [{ xac_nhan: 'x', effects: [{ tu_vi: 1 }] }] }), false);
 assert.equal(worthy(enc([{ linh_thach: { bac: -15 } }, { tu_vi: 2 }])), true);
 assert.equal(worthy(enc([{ linh_thach: { bac: -15 } }, { add_item: 'item.a' }])), false);
+assert.equal(worthy(enc([{ linh_thach: -3 }, { phuc_phan: {} }])), true);
 assert.equal(worthy(undefined), false);
 // chuỗi truyện (Miếu không thần): không cho gì ngay nhưng vẫn làm, xếp sau mọi lợi ích khác
 assert.equal(worthy(enc([{ time: 0.005 }, { start_chain: 'chain.x' }])), true);

@@ -28,21 +28,25 @@
 
   // Tu vi, linh thạch lấy từ dòng tóm tắt "Tu vi +1.070,5"; vật phẩm đếm từ hiệu ứng add_item.
   // shortcut: chỉ đọc tiếng Việt, ngôn ngữ khác thì chỉ còn đếm được vật phẩm. Thêm mẫu chữ khi cần.
-  const amount = (label) => (lines) =>
+  const amountOf = (prefix) => (lines) =>
     lines.reduce((sum, l) => {
-      const m = new RegExp(`^${label} \\+([\\d.]+(?:,\\d+)?)`).exec(l);
+      const m = new RegExp(`^${prefix}([\\d.]+(?:,\\d+)?)`).exec(l);
       return m ? sum + Number(m[1].replaceAll('.', '').replace(',', '.')) : sum;
     }, 0);
+  const amount = (label) => amountOf(`${label} \\+`);
   const itemCount = (effects) => effects.reduce((sum, e) => sum + (e.add_item ? e.add_item.so ?? 1 : 0), 0);
 
-  // Chuỗi truyện: chưa cho gì ngay nhưng mở việc tiếp theo
-  const storyCount = (effects) => effects.filter((e) => e.start_chain || e.advance_chain).length;
+  // Lợi ích khác (chuỗi truyện, khí vận, đạo tâm, hảo cảm…), chỉ xét khi ba loại chính bằng nhau
+  const OTHER = ['start_chain', 'advance_chain', 'phuc_phan', ...[...GAIN_ONLY].filter((k) => !['tu_vi', 'linh_thach', 'heal'].includes(k))];
+  const otherCount = (effects) => effects.filter((e) => OTHER.some((k) => e[k])).length;
+  const MAX_FEE = 100; // linh thạch tối đa trả cho lợi ích khác, khi không được thêm tu vi
+  const fee = amountOf('Linh thạch −');
 
   // Thứ tự xét khi ưu tiên từng loại: hòa loại đầu thì xét loại sau
   const ORDER = {
-    tu_vi: ['tu_vi', 'linh_thach', 'vat_pham', 'truyen'],
-    linh_thach: ['linh_thach', 'tu_vi', 'vat_pham', 'truyen'],
-    vat_pham: ['vat_pham', 'tu_vi', 'linh_thach', 'truyen'],
+    tu_vi: ['tu_vi', 'linh_thach', 'vat_pham', 'khac'],
+    linh_thach: ['linh_thach', 'tu_vi', 'vat_pham', 'khac'],
+    vat_pham: ['vat_pham', 'tu_vi', 'linh_thach', 'khac'],
   };
 
   /** Lợi ích kỳ vọng của một lựa chọn, undefined = không an toàn. */
@@ -57,13 +61,16 @@
       tu_vi: expected(p.summary, amount('Tu vi')),
       linh_thach: expected(p.summary, amount('Linh thạch')),
       vat_pham: expected(p.branches, itemCount) + (fight ? 1 : 0), // đánh thắng thường rơi đồ
-      truyen: expected(p.branches, storyCount),
+      khac: expected(p.branches, otherCount),
       paid: bad.length > 0,
+      fee: fee(Object.values(p.summary).flat()) || Infinity, // không đọc được giá thì coi là đắt
+      fight,
     };
   }
 
   /** Số thứ tự lựa chọn nên bấm, undefined = để người chơi tự quyết. */
-  function pick(view, preview, mode = 'tu_vi') {
+  /** leave: đang tự đi farm, không có gì lợi thì chọn phương án không gây hại để khỏi kẹt. */
+  function pick(view, preview, mode = 'tu_vi', leave = false) {
     if (!view || view.done || view.waiting) return undefined;
     const options = [];
     for (const c of view.choices) {
@@ -78,11 +85,14 @@
     let best;
     let bestScore = [0, 0, 0, 0];
     for (const o of options) {
-      if (o.paid && (mode === 'linh_thach' || o.tu_vi <= freeTuVi)) continue;
+      const forTuVi = mode !== 'linh_thach' && o.tu_vi > freeTuVi;
+      const smallFee = o.khac > 0 && o.fee <= MAX_FEE;
+      if (o.paid && !forTuVi && !smallFee) continue;
       const score = ORDER[mode].map((k) => o[k]);
       const i = score.findIndex((v, j) => v !== bestScore[j]);
       if (i >= 0 && score[i] > bestScore[i]) [best, bestScore] = [o.index, score];
     }
+    if (best === undefined && leave) return options.findLast((o) => !o.paid && !o.fight)?.index;
     return best;
   }
 
@@ -112,8 +122,8 @@
       const effects = [c.effects, c.success, c.partial, c.failure].flatMap((list) => list ?? []);
       const fight = effects.some((e) => e.combat);
       const bad = risks(effects, fight);
-      if (bad.length) return !c.xac_nhan && !c.ton && bad.every((k) => k === 'linh_thach') && effects.some((e) => e.tu_vi > 0);
-      return !c.xac_nhan && !c.ton && effects.some((e) => e.combat || e.tu_vi || e.linh_thach || e.add_item || e.start_chain || e.advance_chain);
+      if (bad.length) return !c.xac_nhan && !c.ton && bad.every((k) => k === 'linh_thach') && effects.some((e) => e.tu_vi > 0 || OTHER.some((k) => e[k]));
+      return !c.xac_nhan && !c.ton && effects.some((e) => e.combat || e.tu_vi || e.linh_thach || e.add_item || OTHER.some((k) => e[k]));
     });
   }
 
@@ -302,7 +312,8 @@
           return;
         }
         const preview = (i) => tt.game.previewChoice(i);
-        const index = pick(view, preview, mode);
+        const shop = tt.game.readCtx().content.encounters.get(view.id)?.kind === 'cua_hang';
+        const index = pick(view, preview, mode, hunt && !shop);
         const why = skipped(view, preview, index);
         if (index === undefined) return say(['Không có phương án an toàn, chờ người chơi', ...why].join('\n'));
         if (++steps > MAX_STEPS) return stop('Sự kiện lặp quá nhiều, mod tự tắt');
