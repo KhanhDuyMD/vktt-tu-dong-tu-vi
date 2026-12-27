@@ -85,6 +85,19 @@ assert.equal(by('tu_vi', [p('14', 0), pay('14')]), 0, 'bằng tu vi thì không 
 assert.equal(by('tu_vi', [p('90', 0), pay('14')]), 0);
 assert.equal(by('linh_thach', [p('14', 0), pay('90')]), 0, 'đang ưu tiên linh thạch thì không tiêu');
 assert.equal(by('tu_vi', [pay('0')]), undefined, 'trả tiền mà không được tu vi');
+// trận ẩn trong một nhánh tung xúc xắc, game không cảnh báo (ev.lq_nguoi_lam_chung)
+const witness = (failure = [{ linh_thach: { bac: 4 } }, { log: 'x' }]) => ({
+  check: { p: 0.95, pPartial: 0, pFailure: 0.05 },
+  branches: {
+    common: [], partial: [], failure,
+    success: [{ log: 'x' }, { combat: 'e', ten: 'a', uu_the: 'ta' }, { linh_thach: { bac: 8 }, if: 'won' }, { log: 'y', if: { not: { node_flag: 'won' } } }],
+  },
+  summary: { common: [], success: ['Linh thạch +7.600'], partial: [], failure: ['Linh thạch +3.800'] },
+});
+const refuse = p(0, 0);
+assert.equal(by('tu_vi', [witness(), refuse]), 0);
+assert.equal(by('tu_vi', [witness([{ injury: 1 }]), refuse]), undefined, 'nhánh không đánh mà bị thương thì vẫn bỏ');
+
 // dò sự kiện trên bản đồ
 const { targets } = window.tuTienMods[0];
 const enc = (effects, extra = {}) => ({ kind: 'su_kien', choices: [{ text: 't', effects }], ...extra });

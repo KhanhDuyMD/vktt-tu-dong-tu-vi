@@ -17,6 +17,15 @@
   const risks = (effects, fight) =>
     effects.filter((e) => !(fight && e.if === 'lost')).flatMap(unsafeKeys).filter((k) => !(fight && COMBAT.has(k)));
 
+  const hasCombat = (effects) => effects.some((e) => e.combat);
+  /** rated: game báo đánh được. Không báo gì mà trận nằm trong nhánh tung xúc xắc thì là trận ẩn: chỉ miễn cho đúng nhánh đó. */
+  function judge(p, rated) {
+    const lists = Object.values(p?.branches ?? {});
+    const hidden = !rated && !!p?.check && lists.some(hasCombat);
+    const bad = lists.flatMap((list) => risks(list, rated || (hidden && hasCombat(list))));
+    return { bad, fight: rated || hidden };
+  }
+
   // Tu vi, linh thạch lấy từ dòng tóm tắt "Tu vi +1.070,5"; vật phẩm đếm từ hiệu ứng add_item.
   // shortcut: chỉ đọc tiếng Việt, ngôn ngữ khác thì chỉ còn đếm được vật phẩm. Thêm mẫu chữ khi cần.
   const amount = (label) => (lines) =>
@@ -34,8 +43,8 @@
   };
 
   /** Lợi ích kỳ vọng của một lựa chọn, undefined = không an toàn. */
-  function gains(p, fight) {
-    const bad = risks(Object.values(p.branches).flat(), fight);
+  function gains(p, rated) {
+    const { bad, fight } = judge(p, rated);
     if (bad.some((k) => k !== 'linh_thach')) return undefined; // tốn linh thạch còn được xét ở pick
     const c = p.check;
     const expected = (source, count) =>
@@ -85,7 +94,7 @@
         ? ['trận khó thắng']
         : c.canhBao || c.xacNhan || c.phucHet
           ? ['game cảnh báo']
-          : [...new Set(risks(Object.values(preview(c.index)?.branches ?? {}).flat(), fight))]
+          : [...new Set(judge(preview(c.index), fight).bad)]
               .filter((k) => k === 'combat' || !COMBAT.has(k) || k === 'injury')
               .map((k) => LABELS[k] ?? k);
       return why.length && c.index !== chosen ? [`Bỏ qua: ${c.text} (${why.join(', ')})`] : [];
@@ -143,7 +152,7 @@
       let last = '';
       let steps = 0;
       let chose;
-      let mayFight = false; // chỉ tự đánh trận do chính mod vừa chọn và game báo đánh được
+      let mayFight = false; // chỉ tự đánh trận do chính mod vừa chọn: 'rated' game báo đánh được, 'hidden' còn phải xem dự kiến
       let hunt = false; // không lưu: tự đi làm tốn thọ nguyên, mỗi lần mở game phải bật lại
       let target;
       const done = new Set();
@@ -267,6 +276,7 @@
         if (battle) {
           if (battle.ketThuc) tt.game.xongTran();
           else if (!mayFight) return say('Gặp trận ngoài dự tính, chờ người chơi');
+          else if (mayFight === 'hidden' && !battle.daGiaoChien && !tt.game.duKienTran()?.thang) return say('Trận không chắc thắng, chờ người chơi');
           else {
             document.querySelector('button[aria-label="Bật tự chiến đấu"][aria-pressed="false"]')?.click();
             if (!battle.daGiaoChien) [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Giao chiến')?.click();
@@ -291,7 +301,9 @@
         if (index === undefined) return say(['Không có phương án an toàn, chờ người chơi', ...why].join('\n'));
         if (++steps > MAX_STEPS) return stop('Sự kiện lặp quá nhiều, mod tự tắt');
         chose = view.id;
-        mayFight = WINNABLE.has(view.choices.find((c) => c.index === index).risk?.level);
+        mayFight = WINNABLE.has(view.choices.find((c) => c.index === index).risk?.level)
+          ? 'rated'
+          : hasCombat(Object.values(preview(index).branches).flat()) && 'hidden';
         say(['Đã chọn: ' + view.choices.find((c) => c.index === index).text, ...why].join('\n'));
         mod.log(view.id, 'chọn', index);
         tt.game.choose(index);
