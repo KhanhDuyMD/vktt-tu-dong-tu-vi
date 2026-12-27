@@ -25,6 +25,8 @@ Hết sự kiện trên bản đồ, mod ghé lần lượt các thành, trấn,
 
 ## Quy tắc
 
+- Sau khi thắng trận, kẻ bại được xử trí bằng cách Phế tu vi.
+
 - Sự kiện không cho tu vi, linh thạch hay vật phẩm vẫn được làm nếu có lợi ích khác, ví dụ khí vận. Mod trả tối đa 100 linh thạch cho loại lợi ích này.
 - Khi đang tự tìm sự kiện mà không phương án nào có lợi, mod chọn phương án không gây hại. Cửa hàng được bỏ qua.
 

@@ -300,6 +300,12 @@
           say('Đang giao chiến');
           return schedule();
         }
+        // Kẻ bại trận chờ xử trí: luôn phế tu vi
+        if (tt.game.cachXuTri().some((c) => c.id === 'phe')) {
+          tt.game.xuTri('phe');
+          say('Đã chọn: Phế tu vi');
+          return schedule();
+        }
         const can = tt.core['kernel/realms']?.tuViCan(nv.canhGioi, nv.tieuCanhGioi);
         if (mode === 'tu_vi' && can && nv.tuVi >= can) return stop('Tu vi đã đầy, mod tự tắt');
         if (!view) return hunt ? seek() : say('Chờ sự kiện');
