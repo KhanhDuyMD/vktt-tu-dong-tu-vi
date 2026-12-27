@@ -25,6 +25,8 @@ Hết sự kiện trên bản đồ, mod ghé lần lượt các thành, trấn,
 
 ## Quy tắc
 
+- Lựa chọn tốn linh thạch chỉ được chọn khi cho nhiều tu vi hơn mọi lựa chọn không tốn. Chế độ ưu tiên linh thạch không bao giờ trả.
+
 - Trận game đánh giá là dễ thắng hoặc thắng nhưng mang thương thì vẫn đánh. Trận khó thắng, tử địa hoặc không dò ra bị bỏ qua.
 - Bỏ qua phương án có cảnh báo, mất vật phẩm, tâm ma hoặc bị thương ngoài giao chiến.
 - Loại hiệu ứng lạ được coi là có hại.

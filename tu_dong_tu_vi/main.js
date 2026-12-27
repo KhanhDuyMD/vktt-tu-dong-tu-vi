@@ -35,7 +35,8 @@
 
   /** Lợi ích kỳ vọng của một lựa chọn, undefined = không an toàn. */
   function gains(p, fight) {
-    if (risks(Object.values(p.branches).flat(), fight).length) return undefined;
+    const bad = risks(Object.values(p.branches).flat(), fight);
+    if (bad.some((k) => k !== 'linh_thach')) return undefined; // tốn linh thạch còn được xét ở pick
     const c = p.check;
     const expected = (source, count) =>
       count(source.common) +
@@ -44,23 +45,30 @@
       tu_vi: expected(p.summary, amount('Tu vi')),
       linh_thach: expected(p.summary, amount('Linh thạch')),
       vat_pham: expected(p.branches, itemCount) + (fight ? 1 : 0), // đánh thắng thường rơi đồ
+      paid: bad.length > 0,
     };
   }
 
   /** Số thứ tự lựa chọn nên bấm, undefined = để người chơi tự quyết. */
   function pick(view, preview, mode = 'tu_vi') {
     if (!view || view.done || view.waiting) return undefined;
-    let best;
-    let bestScore = [0, 0, 0];
+    const options = [];
     for (const c of view.choices) {
       const fight = WINNABLE.has(c.risk?.level);
       if (!c.available || (c.risk && !fight) || c.canhBao || c.xacNhan || c.phucHet) continue;
       const p = preview(c.index);
       const g = p && gains(p, fight);
-      if (!g) continue;
-      const score = ORDER[mode].map((k) => g[k]);
+      if (g) options.push({ index: c.index, ...g });
+    }
+    // Trả linh thạch chỉ khi được nhiều tu vi hơn mọi lựa chọn không tốn, và không đang ưu tiên linh thạch
+    const freeTuVi = Math.max(0, ...options.filter((o) => !o.paid).map((o) => o.tu_vi));
+    let best;
+    let bestScore = [0, 0, 0];
+    for (const o of options) {
+      if (o.paid && (mode === 'linh_thach' || o.tu_vi <= freeTuVi)) continue;
+      const score = ORDER[mode].map((k) => o[k]);
       const i = score.findIndex((v, j) => v !== bestScore[j]);
-      if (i >= 0 && score[i] > bestScore[i]) [best, bestScore] = [c.index, score];
+      if (i >= 0 && score[i] > bestScore[i]) [best, bestScore] = [o.index, score];
     }
     return best;
   }
@@ -69,7 +77,7 @@
     cong_hien: 'trừ cống hiến', danh_vong: 'trừ danh vọng', npc_relation: 'mất hảo cảm' };
 
   /** Các lựa chọn bị loại và lý do, để người chơi thấy vì sao mod không bấm. */
-  function skipped(view, preview) {
+  function skipped(view, preview, chosen) {
     return view.choices.flatMap((c) => {
       if (!c.available) return [];
       const fight = WINNABLE.has(c.risk?.level);
@@ -80,7 +88,7 @@
           : [...new Set(risks(Object.values(preview(c.index)?.branches ?? {}).flat(), fight))]
               .filter((k) => k === 'combat' || !COMBAT.has(k) || k === 'injury')
               .map((k) => LABELS[k] ?? k);
-      return why.length ? [`Bỏ qua: ${c.text} (${why.join(', ')})`] : [];
+      return why.length && c.index !== chosen ? [`Bỏ qua: ${c.text} (${why.join(', ')})`] : [];
     });
   }
 
@@ -90,7 +98,9 @@
     return (encounter.choices ?? []).some((c) => {
       const effects = [c.effects, c.success, c.partial, c.failure].flatMap((list) => list ?? []);
       const fight = effects.some((e) => e.combat);
-      return !c.xac_nhan && !c.ton && !risks(effects, fight).length && effects.some((e) => e.combat || e.tu_vi || e.linh_thach || e.add_item);
+      const bad = risks(effects, fight);
+      if (bad.length) return !c.xac_nhan && !c.ton && bad.every((k) => k === 'linh_thach') && effects.some((e) => e.tu_vi > 0);
+      return !c.xac_nhan && !c.ton && effects.some((e) => e.combat || e.tu_vi || e.linh_thach || e.add_item);
     });
   }
 
@@ -277,7 +287,7 @@
         }
         const preview = (i) => tt.game.previewChoice(i);
         const index = pick(view, preview, mode);
-        const why = skipped(view, preview);
+        const why = skipped(view, preview, index);
         if (index === undefined) return say(['Không có phương án an toàn, chờ người chơi', ...why].join('\n'));
         if (++steps > MAX_STEPS) return stop('Sự kiện lặp quá nhiều, mod tự tắt');
         chose = view.id;

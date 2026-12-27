@@ -21,7 +21,7 @@ const good = [{ log: 'a' }, { say: {} }, { flag: 'x', if: {} }, { linh_thach: { 
 assert.equal(run([{}], [preview('14', good)]), 0, 'hiệu ứng vô hại');
 for (const bad of [
   { combat: 'e', ten: 'a' }, { injury: 1 }, { tam_ma: 2 }, { remove_item: 'item.a' }, { nghiep: 3 }, { tho_nguyen: -2 },
-  { linh_thach: -188 }, { linh_thach: { bac: -1 } }, { npc_relation: { gia_tri: -5 } }, { stat: { than_thuc: -1 } },
+  { npc_relation: { gia_tri: -5 } }, { stat: { than_thuc: -1 } },
   { hieu_ung_la: 1 }, { tu_vi: -0.3 },
 ]) {
   assert.equal(run([{}, {}], [preview('500', [bad]), preview('5')]), 1, JSON.stringify(bad));
@@ -72,8 +72,21 @@ assert.equal(fightPick('an_toan', { canhBao: 'x' }), undefined);
 const sure = p('14', 0);
 assert.equal(pick({ choices: [{ index: 0, available: true, text: 'a', risk: { level: 'an_toan' } }, { index: 1, available: true, text: 'b' }] }, (i) => [fight, sure][i]), 1, 'có tu vi chắc chắn thì khỏi đánh');
 
+const { worthy } = window.tuTienMods[0];
+// tốn linh thạch nhưng nhiều tu vi hơn thì vẫn chọn
+const pay = (tuVi, cost = 15) => ({
+  branches: { common: [{ linh_thach: { bac: -cost } }, { tu_vi: 1 }], success: [], partial: [], failure: [] },
+  summary: { common: [`Tu vi +${tuVi}`, `Linh thạch −${cost}`], success: [], partial: [], failure: [] },
+});
+assert.equal(by('tu_vi', [p('14', 0), pay('90')]), 1);
+assert.equal(by('vat_pham', [p('14', 0), pay('90')]), 1);
+assert.equal(by('tu_vi', [pay('90')]), 0, 'không có phương án miễn phí thì trả');
+assert.equal(by('tu_vi', [p('14', 0), pay('14')]), 0, 'bằng tu vi thì không trả');
+assert.equal(by('tu_vi', [p('90', 0), pay('14')]), 0);
+assert.equal(by('linh_thach', [p('14', 0), pay('90')]), 0, 'đang ưu tiên linh thạch thì không tiêu');
+assert.equal(by('tu_vi', [pay('0')]), undefined, 'trả tiền mà không được tu vi');
 // dò sự kiện trên bản đồ
-const { worthy, targets } = window.tuTienMods[0];
+const { targets } = window.tuTienMods[0];
 const enc = (effects, extra = {}) => ({ kind: 'su_kien', choices: [{ text: 't', effects }], ...extra });
 assert.equal(worthy(enc([{ tu_vi: 0.3 }])), true);
 assert.equal(worthy(enc([{ add_item: 'item.a' }])), true);
@@ -83,6 +96,8 @@ assert.equal(worthy(enc([{ combat: '{x}', ten: 'a' }, { injury: 1, if: 'lost' }]
 assert.equal(worthy(enc([{ combat: '{x}' }, { tam_ma: 2 }])), false);
 assert.equal(worthy({ kind: 'su_kien', choices: [{ check: {}, success: [{ tu_vi: 1 }], failure: [{ injury: 1 }] }] }), false);
 assert.equal(worthy({ kind: 'su_kien', choices: [{ xac_nhan: 'x', effects: [{ tu_vi: 1 }] }] }), false);
+assert.equal(worthy(enc([{ linh_thach: { bac: -15 } }, { tu_vi: 2 }])), true);
+assert.equal(worthy(enc([{ linh_thach: { bac: -15 } }, { add_item: 'item.a' }])), false);
 assert.equal(worthy(undefined), false);
 
 const nodes = {
