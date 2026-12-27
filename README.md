@@ -15,6 +15,12 @@ Mỗi lần mở game, mod trở về trạng thái tắt. Ưu tiên đã chọn
 
 Mod chọn theo loại được ưu tiên trước. Nếu bằng nhau hoặc không có loại đó, mod xét hai loại còn lại. Vật phẩm được tính theo số lượng, chưa xét phẩm cấp.
 
+## Tự tìm sự kiện
+
+Ô này mặc định tắt và không được lưu. Khi bật, mod đi tới sự kiện gần nhất có thời gian đi ngắn hơn thời hạn còn lại. Mod bỏ qua giao chiến và sự kiện không có phương án vừa an toàn vừa có lợi. Mỗi sự kiện chỉ thử một lần.
+
+Đi đường làm tốn thọ nguyên và có thể bị chặn đánh. Gặp trận đánh, mod dừng chờ người chơi.
+
 ## Quy tắc
 
 - Bỏ qua phương án có trận đánh, cảnh báo, mất vật phẩm, tâm ma hoặc bị thương.
@@ -23,9 +29,8 @@ Mod chọn theo loại được ưu tiên trước. Nếu bằng nhau hoặc kh�
 
 ## Giới hạn
 
-- Không tự đi tìm sự kiện.
 - Chỉ đọc được giao diện tiếng Việt.
-- Đã thử trên game 0.3.5j với một sự kiện thật. Việc chọn giữa các phương án khác nhau và các trường hợp phải dừng mới qua kiểm thử giả lập.
+- Đã thử trên game 0.3.5j với vài sự kiện thật. Việc chọn giữa các phương án khác nhau và các trường hợp phải dừng mới qua kiểm thử giả lập.
 
 ## Phát triển
 

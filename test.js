@@ -47,6 +47,42 @@ assert.equal(by('vat_pham', three), 2);
 assert.equal(by('vat_pham', [p(0, '50'), p('5', 0)]), 1);
 assert.equal(by('linh_thach', [p('5', '10'), p('70', '10')]), 1, 'hòa linh thạch thì xét tu vi');
 
+// hiệu ứng có lợi từng bị coi là có hại
+const gainPlus = (extra) => ({
+  branches: { common: [{ tu_vi: 0.5 }, extra], success: [], partial: [], failure: [] },
+  summary: { common: ['Tu vi +90'], success: [], partial: [], failure: [] },
+});
+for (const extra of [{ danh_vong: { nuoc: 2 } }, { kinh_nghiem_nghe: { tran_phap: 3 } }, { cong_hien: 5 }, { npc_gap: '{lao}' }, { chi_diem_xong: true }, { roi_quy: 'item.a' }]) {
+  assert.equal(by('tu_vi', [p('14', 0), gainPlus(extra)]), 1, JSON.stringify(extra));
+}
+assert.equal(by('tu_vi', [p('14', 0), gainPlus({ danh_vong: { nuoc: -2 } })]), 0);
+assert.equal(by('tu_vi', [p('14', 0), gainPlus({ cong_hien: -20 })]), 0);
+
+// dò sự kiện trên bản đồ
+const { worthy, targets } = window.tuTienMods[0];
+const enc = (effects, extra = {}) => ({ kind: 'su_kien', choices: [{ text: 't', effects }], ...extra });
+assert.equal(worthy(enc([{ tu_vi: 0.3 }])), true);
+assert.equal(worthy(enc([{ add_item: 'item.a' }])), true);
+assert.equal(worthy(enc([{ log: 'x' }])), false, 'không lợi gì');
+assert.equal(worthy(enc([{ tu_vi: 0.3 }, { injury: 1 }])), false);
+assert.equal(worthy(enc([{ tu_vi: 0.3 }], { kind: 'chien_dau' })), false);
+assert.equal(worthy({ kind: 'su_kien', choices: [{ check: {}, success: [{ tu_vi: 1 }], failure: [{ injury: 1 }] }] }), false);
+assert.equal(worthy({ kind: 'su_kien', choices: [{ xac_nhan: 'x', effects: [{ tu_vi: 1 }] }] }), false);
+assert.equal(worthy(undefined), false);
+
+const nodes = {
+  a: { slot: 'a', encounter: 'ok', hetHanNam: 110 }, // đi 2 năm, còn 10
+  b: { slot: 'b', encounter: 'ok', hetHanNam: 101 }, // đi 3 năm, còn 1: hết hạn trước khi tới
+  c: { slot: 'c', encounter: 'ok' }, // không có hạn
+  d: { slot: 'd', encounter: 'bad', hetHanNam: 200 },
+  e: { slot: 'e' },
+  f: { slot: 'f', encounter: 'ok', hetHanNam: 102 }, // đi 2 năm, còn đúng 2: không ngắn hơn
+};
+const years = { a: 2, b: 3, c: 1, d: 1, f: 2 };
+const find = (done) => targets(nodes, 100, (slot) => years[slot], (id) => id === 'ok', new Set(done)).map((t) => t.slot);
+assert.deepEqual(find([]), ['c', 'a'], 'gần nhất trước, bỏ chỗ không kịp');
+assert.deepEqual(find(['c|ok']), ['a']);
+
 assert.equal(pick({ waiting: 'combat', choices: [] }, () => undefined), undefined);
 assert.equal(pick(undefined, () => undefined), undefined);
 console.log('OK');
