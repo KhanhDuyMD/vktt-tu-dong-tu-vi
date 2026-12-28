@@ -25,6 +25,10 @@ Hết sự kiện trên bản đồ, mod ghé lần lượt các thành, trấn,
 
 ## Quy tắc
 
+- Sự kiện dấu chấm hỏi trên bản đồ được đi trước, kể cả khi xa hơn loại khác.
+- Mọi sự kiện thường ở bản đồ và ở mục Trước mắt đều được làm nếu có phương án không gây hại.
+- Lựa chọn gieo ân nghĩa được xem là có lợi.
+
 - Sau khi thắng trận, kẻ bại được xử trí bằng cách Phế tu vi.
 
 - Sự kiện không cho tu vi, linh thạch hay vật phẩm vẫn được làm nếu có lợi ích khác, ví dụ khí vận. Mod trả tối đa 100 linh thạch cho loại lợi ích này.

@@ -8,8 +8,8 @@
     'danh_vong', 'kinh_nghiem_nghe', 'cong_hien']);
   const positive = (v) =>
     typeof v === 'number' ? v > 0 : v && typeof v === 'object' ? Object.values(v).every((x) => typeof x !== 'number' || x > 0) : false;
-  const unsafeKeys = (effect) =>
-    Object.entries(effect).filter(([k, v]) => !HARMLESS.has(k) && !(GAIN_ONLY.has(k) && positive(v))).map(([k]) => k);
+  const harmless = (k, v) => HARMLESS.has(k) || (GAIN_ONLY.has(k) && positive(v)) || (k === 'plant_seed' && v?.loai === 'an_nghia');
+  const unsafeKeys = (effect) => Object.entries(effect).filter(([k, v]) => !harmless(k, v)).map(([k]) => k);
   // Game đánh giá trận phía sau lựa chọn: an_toan = dễ thắng, ngang_suc = thắng nhưng mang thương
   const WINNABLE = new Set(['an_toan', 'ngang_suc']);
   const COMBAT = new Set(['combat', 'injury', 'ten', 'uu_the', 'xu_tri', 'kem', 'muc', 'co_luat', 'dong_minh', 'self_defense']);
@@ -115,25 +115,27 @@
     });
   }
 
-  /** Đáng đi tới: có lựa chọn có lợi hoặc đánh được (xét nội dung gốc; mở ra rồi còn lọc theo mức hiểm của trận). */
+  /** Đáng đi tới: có lựa chọn có lợi hoặc đánh được (xét nội dung gốc; mở ra rồi còn lọc theo mức hiểm của trận).
+   *  Sự kiện thường (dấu hỏi, Trước mắt) thì chỉ cần có đường rút không gây hại. */
   function worthy(encounter) {
     if (!encounter) return false;
     return (encounter.choices ?? []).some((c) => {
       const effects = [c.effects, c.success, c.partial, c.failure].flatMap((list) => list ?? []);
       const fight = effects.some((e) => e.combat);
+      if (encounter.kind === 'su_kien' && !fight && !c.xac_nhan && !c.ton && !risks(effects, false).length) return true;
       const bad = risks(effects, fight);
       if (bad.length) return !c.xac_nhan && !c.ton && bad.every((k) => k === 'linh_thach') && effects.some((e) => e.tu_vi > 0 || OTHER.some((k) => e[k]));
       return !c.xac_nhan && !c.ton && effects.some((e) => e.combat || e.tu_vi || e.linh_thach || e.add_item || OTHER.some((k) => e[k]));
     });
   }
 
-  /** Sự kiện trên bản đồ còn kịp (thời gian đi ngắn hơn thời hạn còn lại), gần nhất trước. */
-  function targets(nodes, nam, travelYears, isWorthy, done) {
+  /** Sự kiện trên bản đồ còn kịp (thời gian đi ngắn hơn thời hạn còn lại): loại ưu tiên trước, rồi gần nhất. */
+  function targets(nodes, nam, travelYears, isWorthy, done, first = () => false) {
     return Object.values(nodes)
       .filter((n) => n.encounter && !done.has(`${n.slot}|${n.encounter}`) && isWorthy(n.encounter))
       .map((n) => ({ ...n, years: travelYears(n.slot), left: (n.hetHanNam ?? Infinity) - nam }))
       .filter((n) => n.years < n.left)
-      .sort((a, b) => a.years - b.years);
+      .sort((a, b) => first(b) - first(a) || a.years - b.years);
   }
 
   const TOWNS = new Set(['kinh_do', 'thanh', 'tran']);
@@ -265,7 +267,12 @@
           schedule();
         };
         const reachable = (slot) => slot === run.viTri || !g.travelBlockReason(slot);
-        const event = targets(run.nodes, run.nam, (slot) => g.travelYears(slot), isWorthy, done).find((n) => reachable(n.slot));
+        // Dấu chấm hỏi trên bản đồ: sự kiện thường, không ẩn, không phải treo thưởng
+        const marked = (n) => {
+          const e = ctx.content.encounters.get(n.encounter);
+          return (e.kind ?? 'su_kien') === 'su_kien' && !e.an && !n.viec;
+        };
+        const event = targets(run.nodes, run.nam, (slot) => g.travelYears(slot), isWorthy, done, marked).find((n) => reachable(n.slot));
         if (event) {
           done.add(`${event.slot}|${event.encounter}`);
           target = event;

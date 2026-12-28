@@ -123,7 +123,8 @@ const { targets } = window.tuTienMods[0];
 const enc = (effects, extra = {}) => ({ kind: 'su_kien', choices: [{ text: 't', effects }], ...extra });
 assert.equal(worthy(enc([{ tu_vi: 0.3 }])), true);
 assert.equal(worthy(enc([{ add_item: 'item.a' }])), true);
-assert.equal(worthy(enc([{ log: 'x' }])), false, 'không lợi gì');
+assert.equal(worthy(enc([{ log: 'x' }])), true, 'sự kiện thường vô hại thì cứ làm');
+assert.equal(worthy(enc([{ log: 'x' }], { kind: 'cua_hang' })), false, 'không lợi gì');
 assert.equal(worthy(enc([{ tu_vi: 0.3 }, { injury: 1 }])), false);
 assert.equal(worthy(enc([{ combat: '{x}', ten: 'a' }, { injury: 1, if: 'lost' }], { kind: 'chien_dau' })), true, 'trận đánh: mở ra rồi xét mức hiểm');
 assert.equal(worthy(enc([{ combat: '{x}' }, { tam_ma: 2 }])), false);
@@ -171,4 +172,23 @@ assert.equal(chore(undefined, isOk, new Set()), undefined);
 
 assert.equal(pick({ waiting: 'combat', choices: [] }, () => undefined), undefined);
 assert.equal(pick(undefined, () => undefined), undefined);
+// gieo ân nghĩa là lợi về sau, oán hận là hại
+const seed = (loai) => ({
+  branches: { common: [{ tu_vi: 1 }, { plant_seed: { loai, doi_tuong: 'x' } }], success: [], partial: [], failure: [] },
+  summary: { common: ['Tu vi +14'], success: [], partial: [], failure: [] },
+});
+assert.equal(by('tu_vi', [seed('an_nghia')]), 0);
+assert.equal(by('tu_vi', [seed('oan_han')]), undefined);
+// sự kiện dấu hỏi / Trước mắt: chỉ cần có phương án không gây hại là làm
+const quiet = { kind: 'su_kien', choices: [{ effects: [{ combat: 'e' }, { plant_seed: { loai: 'oan_han' } }] }, { effects: [] }] };
+assert.equal(worthy(quiet), true);
+assert.equal(worthy({ ...quiet, kind: 'cua_hang' }), false);
+assert.equal(worthy({ kind: 'su_kien', choices: [{ effects: [{ tam_ma: 1 }] }] }), false);
+// dấu hỏi được đi trước dù xa hơn
+assert.equal(
+  targets({ a: { slot: 'gan', encounter: 'x' }, b: { slot: 'xa', encounter: 'hoi' } }, 0,
+    (s) => (s === 'gan' ? 1 : 5), () => true, new Set(), (n) => n.encounter === 'hoi')[0].slot,
+  'xa',
+);
+
 console.log('OK');
