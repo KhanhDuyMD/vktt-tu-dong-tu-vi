@@ -28,7 +28,7 @@ for (const bad of [
 }
 const check = { p: 0.5, pPartial: 0, pFailure: 0.5 };
 assert.equal(run([{}], [preview('70', [], { check, failure: [{ injury: 1 }] })]), undefined, 'nhánh thất bại xấu');
-for (const flag of [{ available: false }, { risk: {} }, { canhBao: 'x' }, { xacNhan: {} }, { phucHet: {} }]) {
+for (const flag of [{ available: false }, { risk: {} }, { canhBao: 'x' }, { xacNhan: {} }]) {
   assert.equal(run([flag], [preview('70')]), undefined, JSON.stringify(flag));
 }
 assert.equal(run([{}], [preview('0')]), undefined, 'không có tu vi');
@@ -189,6 +189,23 @@ assert.equal(
   targets({ a: { slot: 'gan', encounter: 'x' }, b: { slot: 'xa', encounter: 'hoi' } }, 0,
     (s) => (s === 'gan' ? 1 : 5), () => true, new Set(), (n) => n.encounter === 'hoi')[0].slot,
   'xa',
+);
+
+// cố nhân: từ chối lễ lấy tu vi, game báo "duyên đã hết" (phucHet) vẫn chọn vì không tốn gì
+const spent = (i, extra) => pick({ choices: [{ index: 0, available: true }, { index: 1, available: true, ...extra }] }, (n) => i[n], 'tu_vi');
+assert.equal(spent([p(0, 25), p('65', 0)], { phucHet: { loi: 'x' } }), 1);
+assert.equal(pick({ choices: [{ index: 0, available: true, phucHet: { loi: 'x' } }] }, () => temple(3)[0], 'tu_vi'), undefined, 'tốn tiền mà duyên đã hết thì bỏ');
+// trận thắng được: oán hận chỉ khi kẻ địch còn sống không làm mất lựa chọn đánh
+const grave = {
+  branches: { common: [{ combat: 'e' }, { linh_thach: { bac: 2 }, if: 'won' }, { plant_seed: { loai: 'oan_han' }, if: 'con_song' }], success: [], partial: [], failure: [] },
+  summary: { common: ['Linh thạch +2.000'], success: [], partial: [], failure: [] },
+};
+assert.equal(pick({ choices: [{ index: 0, available: true, risk: { level: 'an_toan' } }, { index: 1, available: true }] }, (n) => [grave, p(0, 0)][n], 'tu_vi'), 0);
+// di tích đi trước thành trấn dù xa hơn
+assert.deepEqual(
+  [...towns([{ id: 'tran' }, { id: 'trong' }, { id: 'ditich' }], (s) => (s.id === 'ditich' ? 'di_tich' : 'tran'),
+    (id) => ({ tran: 1, trong: 0, ditich: 5 })[id], new Set(), (id) => id === 'ditich')],
+  ['ditich', 'trong', 'tran'],
 );
 
 console.log('OK');

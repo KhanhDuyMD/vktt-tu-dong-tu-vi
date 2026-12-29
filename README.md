@@ -25,6 +25,10 @@ Hết sự kiện trên bản đồ, mod ghé lần lượt các thành, trấn,
 
 ## Quy tắc
 
+- Ngoài thành trấn, mod ghé cả di tích đang có việc và ưu tiên di tích.
+- Sự kiện Cố nhân: từ chối lễ vật để lấy tu vi.
+- Không có tu vi thì chọn phương án lợi nhất, kể cả đánh khi game báo thắng được.
+
 - Sự kiện dấu chấm hỏi trên bản đồ được đi trước, kể cả khi xa hơn loại khác.
 - Mọi sự kiện thường ở bản đồ và ở mục Trước mắt đều được làm nếu có phương án không gây hại.
 - Lựa chọn gieo ân nghĩa được xem là có lợi.
