@@ -25,6 +25,8 @@ Hết sự kiện trên bản đồ, mod ghé lần lượt các thành, trấn,
 
 ## Quy tắc
 
+- Lôi đài treo thưởng, đánh thay và đại bỉ: mod vào đài kể cả phải đặt cược, đánh tiếp khi game báo thắng được, không thì rút.
+
 - Trận thú triều, diệt ma tu và treo thưởng được đánh khi game báo thắng được.
 
 - Ngoài thành trấn, mod ghé cả di tích đang có việc và ưu tiên di tích.

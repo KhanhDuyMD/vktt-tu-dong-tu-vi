@@ -214,4 +214,15 @@ assert.equal(worthy({ kind: 'chien_dau', choices: [{ effects: tide }, { effects:
 assert.equal(worthy({ kind: 'chien_dau', choices: [{ effects: [{ combat: 'e' }, { the_gioi: { ma_khi: 1 } }] }] }), false);
 assert.equal(worthy({ kind: 'chien_dau', choices: [{ effects: [{ combat: 'e' }, { the_gioi: { gate_crack: -1 } }] }] }), false, 'khóa thế giới chưa rõ nghĩa thì bỏ');
 
+// lôi đài: nộp cược vào đài, đánh tiếp tới trận cuối khi game báo thắng được, không thì rút
+const arena = (previews, levels) => pick(
+  { id: 'ev.loi_dai_treo_thuong', choices: levels.map((level, index) => ({ index, available: true, risk: level && { level } })) },
+  (i) => previews[i], 'tu_vi');
+const stake = temple(950)[0];
+assert.equal(arena([stake, p(0, 0)], ['an_toan', undefined]), 0, 'vào đài dù phải đặt cược');
+assert.equal(arena([p(0, 2), p(0, 0)], ['ngang_suc', undefined]), 0, 'đánh tiếp thay vì rút lấy tiền');
+assert.equal(arena([p(0, 0), p(0, 2)], ['hiem', undefined]), 1, 'trận khó thì rút');
+assert.equal(arena([stake, p(0, 0)], ['tu_dia', undefined]), 1, 'không thắng được thì đứng xem');
+assert.equal(worthy({ id: 'ev.loi_dai_treo_thuong', kind: 'chien_dau', choices: [] }), true);
+
 console.log('OK');

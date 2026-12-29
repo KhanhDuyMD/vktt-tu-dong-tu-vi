@@ -2,7 +2,7 @@
 (() => {
   // Xét hiệu ứng gốc, chỉ nhận loại chắc chắn vô hại hoặc có lợi. Loại lạ coi là có hại.
   const HARMLESS = new Set(['if', 'log', 'say', 'flag', 'unflag', 'lore', 'time', 'ghi_nam', 'ngay_bi_canh',
-    'add_item', 'ket_thuc_the_cuc', 'treo_thuong_xong', 'linh_ngo', 'phuc_phan', 'goto_scene', 'advance_chain', 'start_chain', 'npc_gap', 'chi_diem_xong', 'roi_quy']);
+    'add_item', 'ket_thuc_the_cuc', 'treo_thuong_xong', 'dai_bi_ket_qua', 'linh_ngo', 'phuc_phan', 'goto_scene', 'advance_chain', 'start_chain', 'npc_gap', 'chi_diem_xong', 'roi_quy']);
   // Loại chỉ vô hại khi là số dương
   const GAIN_ONLY = new Set(['tu_vi', 'linh_thach', 'dao_tam', 'khi_van', 'heal', 'stat', 'npc_relation', 'y_canh', 'co_duyen_binh_canh',
     'danh_vong', 'kinh_nghiem_nghe', 'cong_hien']);
@@ -71,10 +71,18 @@
     };
   }
 
+  // Lôi đài nhiều trận, tu vi ở trận cuối: đặt cược vẫn vào, còn đánh được thì đánh tiếp
+  const ARENA = new Set(['ev.loi_dai_treo_thuong', 'ev.loi_dai_danh_thay', 'ev.dai_bi']);
+
   /** Số thứ tự lựa chọn nên bấm, undefined = để người chơi tự quyết. */
   /** leave: đang tự đi farm, không có gì lợi thì chọn phương án không gây hại để khỏi kẹt. */
   function pick(view, preview, mode = 'tu_vi', leave = false) {
     if (!view || view.done || view.waiting) return undefined;
+    if (ARENA.has(view.id)) {
+      const next = view.choices.find((c) => c.available && !c.canhBao && !c.xacNhan && WINNABLE.has(c.risk?.level));
+      if (next) return next.index;
+      leave = true; // không còn trận đánh được thì rút, khỏi kẹt
+    }
     const options = [];
     for (const c of view.choices) {
       const fight = WINNABLE.has(c.risk?.level);
@@ -123,6 +131,7 @@
    *  Sự kiện thường (dấu hỏi, Trước mắt) thì chỉ cần có đường rút không gây hại. */
   function worthy(encounter) {
     if (!encounter) return false;
+    if (ARENA.has(encounter.id)) return true;
     return (encounter.choices ?? []).some((c) => {
       const effects = [c.effects, c.success, c.partial, c.failure].flatMap((list) => list ?? []);
       const fight = effects.some((e) => e.combat);
