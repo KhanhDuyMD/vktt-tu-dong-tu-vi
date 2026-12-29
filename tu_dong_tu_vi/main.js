@@ -182,8 +182,28 @@
 
       const box = document.createElement('div');
       box.id = 'tu-dong-farm';
-      box.style.cssText = 'position:fixed;left:12px;bottom:90px;z-index:1000;width:210px;padding:8px;display:flex;flex-direction:column;gap:6px;' +
+      box.style.cssText = 'position:fixed;left:12px;bottom:90px;z-index:1000';
+      // Bình thường chỉ hiện biểu tượng cho khỏi chắn tầm nhìn, bấm vào mới mở bảng
+      const icon = document.createElement('button');
+      icon.textContent = '🌾';
+      const panel = document.createElement('div');
+      panel.style.cssText = 'width:210px;padding:8px;flex-direction:column;gap:6px;' +
         'background:#f3ece0;color:#1d1a17;border:2px solid #6e241f;border-radius:4px;font-size:14px';
+      const show = (open) => {
+        panel.style.display = open ? 'flex' : 'none';
+        icon.style.display = open ? 'none' : 'block';
+        icon.setAttribute('aria-expanded', open);
+      };
+      icon.onclick = () => {
+        show(true);
+        button.focus();
+      };
+      box.onkeydown = (e) => {
+        if (e.key === 'Escape') show(false);
+      };
+      document.addEventListener('pointerdown', (e) => {
+        if (!box.contains(e.target)) show(false);
+      }, true);
       const button = document.createElement('button');
       const select = document.createElement('select');
       select.setAttribute('aria-label', 'Ưu tiên khi tự động farm');
@@ -198,13 +218,20 @@
       huntBox.type = 'checkbox';
       const huntLabel = document.createElement('label');
       huntLabel.append(huntBox, ' Tự tìm sự kiện');
-      box.append(button, select, huntLabel, info);
+      panel.append(button, select, huntLabel, info);
+      box.append(icon, panel);
+      show(false);
       document.body.append(box);
 
       const say = (text) => {
         button.textContent = on ? 'Tự động farm: BẬT' : 'Tự động farm: TẮT';
         button.setAttribute('aria-pressed', on);
         info.textContent = text;
+        // Biểu tượng đỏ = đang bật; rê chuột để xem trạng thái
+        icon.style.cssText = 'width:40px;height:40px;border-radius:50%;border:2px solid #6e241f;font-size:20px;cursor:pointer;' +
+          `background:${on ? '#6e241f' : '#f3ece0'};display:${icon.style.display}`;
+        icon.title = `${button.textContent}\n${text}`;
+        icon.setAttribute('aria-label', button.textContent);
       };
       const stop = (text) => {
         on = false;

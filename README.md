@@ -7,7 +7,7 @@ Mod cá nhân cho game Vạn Kiếp Tu Tiên (Myriad Fates). Khi bật, mod tự
 1. Trong game vào Cấu hình, chọn Mods rồi bấm Cài mod.
 2. Chọn tệp `tu_dong_tu_vi.zip`.
 3. Bật mod và tải lại game.
-4. Hộp Tự động farm hiện ở góc trái dưới màn hình. Chọn ưu tiên rồi bấm nút để bật hoặc tắt.
+4. Biểu tượng 🌾 hiện ở góc trái dưới màn hình. Bấm vào để mở bảng, chọn ưu tiên rồi bấm nút để bật hoặc tắt. Bấm ra ngoài hoặc nhấn Esc để thu lại. Biểu tượng chuyển đỏ khi mod đang bật.
 
 Mỗi lần mở game, mod trở về trạng thái tắt. Ưu tiên đã chọn được giữ lại.
 
