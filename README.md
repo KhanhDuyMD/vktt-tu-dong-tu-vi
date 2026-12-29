@@ -25,6 +25,8 @@ Hết sự kiện trên bản đồ, mod ghé lần lượt các thành, trấn,
 
 ## Quy tắc
 
+- Trận thú triều, diệt ma tu và treo thưởng được đánh khi game báo thắng được.
+
 - Ngoài thành trấn, mod ghé cả di tích đang có việc và ưu tiên di tích.
 - Sự kiện Cố nhân: từ chối lễ vật để lấy tu vi.
 - Không có tu vi thì chọn phương án lợi nhất, kể cả đánh khi game báo thắng được.

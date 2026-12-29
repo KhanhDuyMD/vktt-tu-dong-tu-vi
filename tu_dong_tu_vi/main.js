@@ -2,13 +2,16 @@
 (() => {
   // Xét hiệu ứng gốc, chỉ nhận loại chắc chắn vô hại hoặc có lợi. Loại lạ coi là có hại.
   const HARMLESS = new Set(['if', 'log', 'say', 'flag', 'unflag', 'lore', 'time', 'ghi_nam', 'ngay_bi_canh',
-    'add_item', 'linh_ngo', 'phuc_phan', 'goto_scene', 'advance_chain', 'start_chain', 'npc_gap', 'chi_diem_xong', 'roi_quy']);
+    'add_item', 'ket_thuc_the_cuc', 'treo_thuong_xong', 'linh_ngo', 'phuc_phan', 'goto_scene', 'advance_chain', 'start_chain', 'npc_gap', 'chi_diem_xong', 'roi_quy']);
   // Loại chỉ vô hại khi là số dương
   const GAIN_ONLY = new Set(['tu_vi', 'linh_thach', 'dao_tam', 'khi_van', 'heal', 'stat', 'npc_relation', 'y_canh', 'co_duyen_binh_canh',
     'danh_vong', 'kinh_nghiem_nghe', 'cong_hien']);
   const positive = (v) =>
     typeof v === 'number' ? v > 0 : v && typeof v === 'object' ? Object.values(v).every((x) => typeof x !== 'number' || x > 0) : false;
-  const harmless = (k, v) => HARMLESS.has(k) || (GAIN_ONLY.has(k) && positive(v)) || (k === 'plant_seed' && v?.loai === 'an_nghia');
+  // Thế giới: chỉ giảm ma khí, yêu triều là chắc chắn tốt. Khóa khác chưa rõ dấu nào có lợi.
+  const calms = (v) => Object.entries(v ?? {}).every(([k, x]) => (k === 'ma_khi' || k === 'yeu_trieu') && x < 0);
+  const harmless = (k, v) => HARMLESS.has(k) || (GAIN_ONLY.has(k) && positive(v)) || (k === 'plant_seed' && v?.loai === 'an_nghia') ||
+    (k === 'the_gioi' && calms(v));
   const unsafeKeys = (effect) => Object.entries(effect).filter(([k, v]) => !harmless(k, v)).map(([k]) => k);
   // Game đánh giá trận phía sau lựa chọn: an_toan = dễ thắng, ngang_suc = thắng nhưng mang thương
   const WINNABLE = new Set(['an_toan', 'ngang_suc']);

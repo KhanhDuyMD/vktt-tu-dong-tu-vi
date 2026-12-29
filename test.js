@@ -208,4 +208,10 @@ assert.deepEqual(
   ['ditich', 'trong', 'tran'],
 );
 
+// thú triều, ma tu: kết thúc thế cục và giảm yêu triều / ma khí là có lợi
+const tide = [{ combat: 'e' }, { ket_thuc_the_cuc: 'world.x', if: 'won' }, { the_gioi: { yeu_trieu: -1 }, if: 'won' }, { treo_thuong_xong: true, if: 'won' }];
+assert.equal(worthy({ kind: 'chien_dau', choices: [{ effects: tide }, { effects: [] }] }), true);
+assert.equal(worthy({ kind: 'chien_dau', choices: [{ effects: [{ combat: 'e' }, { the_gioi: { ma_khi: 1 } }] }] }), false);
+assert.equal(worthy({ kind: 'chien_dau', choices: [{ effects: [{ combat: 'e' }, { the_gioi: { gate_crack: -1 } }] }] }), false, 'khóa thế giới chưa rõ nghĩa thì bỏ');
+
 console.log('OK');
